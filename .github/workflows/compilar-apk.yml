@@ -28,7 +28,7 @@ jobs:
           java-version: '17'
       - name: Compilar APK release (firma debug)
         working-directory: seniorplazapk
-        run: ./gradlew assembleRelease --stacktrace
+        run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
