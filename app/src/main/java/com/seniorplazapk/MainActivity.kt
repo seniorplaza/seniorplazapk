@@ -95,7 +95,9 @@ fun MyWebViewContent(modifier: Modifier = Modifier) {
                         fileCallback?.onReceiveValue(null)
                         fileCallback = callback
                         return try {
-                            fileLauncher.launch(params?.createIntent())
+                            val intent = params?.createIntent()
+                            if (intent == null) throw Exception("sin intent")
+                            fileLauncher.launch(intent)
                             true
                         } catch (e: Exception) {
                             fileCallback = null
