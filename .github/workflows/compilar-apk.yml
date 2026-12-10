@@ -1,0 +1,36 @@
+name: Compilar APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar proyecto Android
+        uses: actions/checkout@v4
+        with:
+          path: seniorplazapk
+      - name: Descargar web seniorplazapp
+        uses: actions/checkout@v4
+        with:
+          repository: seniorplaza/seniorplazapp
+          path: seniorplazapp
+      - name: Copiar www a assets
+        run: |
+          mkdir -p seniorplazapk/app/src/main/assets
+          cp -r seniorplazapp/www/. seniorplazapk/app/src/main/assets/
+          test -f seniorplazapk/app/src/main/assets/index.html
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compilar APK release (firma debug)
+        working-directory: seniorplazapk
+        run: ./gradlew assembleRelease --stacktrace
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: seniorplazapp-apk
+          path: seniorplazapk/app/build/outputs/apk/release/*.apk
