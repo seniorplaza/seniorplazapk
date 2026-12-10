@@ -70,6 +70,19 @@ jobs:
           print("icono adaptativo ok")
           PY
 
+      - name: Barra de estado clara
+        working-directory: seniorplazapp
+        run: |
+          python3 - <<'PY'
+          import glob, re
+          for f in glob.glob("android/app/src/main/res/values/styles.xml"):
+              s=open(f).read()
+              print(f, s)
+              s=s.replace("</style>", '        <item name="android:windowLightStatusBar">false</item>\n        <item name="android:statusBarColor">@android:color/transparent</item>\n        <item name="android:navigationBarColor">@android:color/transparent</item>\n        <item name="android:windowLightNavigationBar">false</item>\n    </style>', 1)
+              open(f,"w").write(s)
+              print(open(f).read())
+          PY
+
       - name: Java 21
         uses: actions/setup-java@v4
         with:
