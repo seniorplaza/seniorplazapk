@@ -36,9 +36,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SeniorplazapkTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    MyWebViewContent(modifier = Modifier.padding(innerPadding))
-                }
+                // Pantalla completa: la web ya gestiona sus cabeceras,
+                // sin márgenes arriba/abajo como en la app original.
+                MyWebViewContent(modifier = Modifier.fillMaxSize())
             }
         }
     }
