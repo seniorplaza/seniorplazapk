@@ -1,36 +1,58 @@
 name: Compilar APK
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar proyecto Android
-        uses: actions/checkout@v4
-        with:
-          path: seniorplazapk
-      - name: Descargar web seniorplazapp
+      - name: Descargar seniorplazapp (web)
         uses: actions/checkout@v4
         with:
           repository: seniorplaza/seniorplazapp
           path: seniorplazapp
-      - name: Copiar www a assets
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar Capacitor y plugins de la app original
+        working-directory: seniorplazapp
+        run: npm install @capacitor/core@^8 @capacitor/cli@^8 @capacitor/android@^8 @capacitor/status-bar @capacitor/local-notifications
+
+      - name: App separada (appId propio) y proyecto Android Capacitor
+        working-directory: seniorplazapp
         run: |
-          mkdir -p seniorplazapk/app/src/main/assets
-          cp -r seniorplazapp/www/. seniorplazapk/app/src/main/assets/
-          test -f seniorplazapk/app/src/main/assets/index.html
-      - name: Java 17
+          python3 - <<'PY'
+          import json
+          c=json.load(open('capacitor.config.json'))
+          c['appId']='com.seniorplazapk.nueva'
+          c.pop('android',None)
+          json.dump(c,open('capacitor.config.json','w'),indent=2)
+          print(c)
+          PY
+          npx cap add android
+          npx cap sync android
+          ls android/app/src/main/assets/public/index.html
+
+      - name: Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - name: Compilar APK release (firma debug)
-        working-directory: seniorplazapk
-        run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
-      - name: Subir APK
+          java-version: '21'
+
+      - name: Compilar APK debug (firmada, instalable)
+        working-directory: seniorplazapp/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+
+      - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: seniorplazapp-apk
-          path: seniorplazapk/app/build/outputs/apk/release/*.apk
+          path: seniorplazapp/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
