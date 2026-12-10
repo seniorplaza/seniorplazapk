@@ -33,7 +33,7 @@ jobs:
           c=json.load(open('capacitor.config.json'))
           c['appId']='com.seniorplazapk.nueva'
           c.pop('android',None)
-          c.setdefault('plugins',{}).setdefault('StatusBar',{})['style']='DARK'
+          c.setdefault('plugins',{}).setdefault('StatusBar',{})['style']='LIGHT'
           c['plugins']['StatusBar']['overlaysWebView']=True
           c['plugins']['StatusBar']['backgroundColor']='#00000000'
           json.dump(c,open('capacitor.config.json','w'),indent=2)
