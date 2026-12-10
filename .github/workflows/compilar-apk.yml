@@ -46,16 +46,25 @@ jobs:
           pip install --quiet pillow
           python3 - <<'PY'
           from PIL import Image
-          import os, shutil
+          import os
           src = Image.open("www/ICONO APP/SP AZUL.png").convert("RGBA")
-          shutil.rmtree("android/app/src/main/res/mipmap-anydpi-v26", ignore_errors=True)
           for name, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
               d = f"android/app/src/main/res/mipmap-{name}"
               os.makedirs(d, exist_ok=True)
-              img = src.resize((size,size), Image.LANCZOS)
-              for f in ["ic_launcher.png","ic_launcher_round.png","ic_launcher_foreground.png"]:
-                  img.save(os.path.join(d,f))
-          print("icono ok")
+              src.resize((size,size), Image.LANCZOS).save(os.path.join(d,"ic_launcher.png"))
+              src.resize((size,size), Image.LANCZOS).save(os.path.join(d,"ic_launcher_round.png"))
+              fg = Image.new("RGBA",(size,size),(0,0,0,0))
+              inner = int(size*0.72)
+              fg.paste(src.resize((inner,inner), Image.LANCZOS), ((size-inner)//2,(size-inner)//2))
+              fg.save(os.path.join(d,"ic_launcher_foreground.png"))
+          bg = "android/app/src/main/res/values/ic_launcher_background.xml"
+          if os.path.exists(bg):
+              s = open(bg).read()
+              import re
+              s = re.sub(r"#[0-9A-Fa-f]{6,8}", "#0A0F1E", s)
+              open(bg,"w").write(s)
+              print(open(bg).read())
+          print("icono adaptativo ok")
           PY
 
       - name: Java 21
