@@ -44,13 +44,8 @@ jobs:
           npx cap sync android
           ls android/app/src/main/assets/public/index.html
 
-      - name: Huella nativa (permiso) y firma estable
+      - name: Huella nativa (permiso)
         working-directory: seniorplazapp
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           python3 - <<'PY'
           import os, re
@@ -62,33 +57,6 @@ jobs:
                   s = s.replace("<application", f'    <uses-permission android:name="{perm}" />\n\n    <application', 1)
           open(man, "w").write(s)
           print("permisos biometria ok")
-          # Firma estable: keystore desde secreto (nunca en el repo)
-          if not os.environ.get("KEYSTORE_BASE64"):
-              raise SystemExit("Falta el secreto ANDROID_KEYSTORE_BASE64: sin firma estable la APK no se puede actualizar encima")
-          import base64
-          open("android/release.keystore", "wb").write(base64.b64decode(os.environ["KEYSTORE_BASE64"]))
-          gradle = "android/app/build.gradle"
-          g = open(gradle).read()
-          if "signingConfigs" not in g:
-              bloque = '''
-              signingConfigs {
-                  release {
-                      storeFile file("../release.keystore")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
-              }
-          '''
-              # assembleDebug firma con la clave estable: buildType debug
-              # (se crea si el proyecto generado no lo trae)
-              if "        debug {" in g:
-                  g = g.replace("        debug {", "        debug {\n            signingConfig signingConfigs.release", 1)
-              else:
-                  g = g.replace("    buildTypes {", "    buildTypes {\n        debug {\n            signingConfig signingConfigs.release\n        }", 1)
-              g = g.replace("    buildTypes {", bloque + "    buildTypes {", 1)
-              open(gradle, "w").write(g)
-          print("firma estable configurada")
           PY
 
       - name: Icono SP de David
@@ -139,10 +107,6 @@ jobs:
 
       - name: Compilar APK debug (firmada con clave estable, instalable y actualizable encima)
         working-directory: seniorplazapp/android
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
 
       - name: Subir APK como artefacto
